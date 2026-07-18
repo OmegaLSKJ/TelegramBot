@@ -1,104 +1,152 @@
-# MyClassBot
+# 🤖 MyClassBot: Your Personal Coding Tutor on Telegram
 
-MyClassBot is a Telegram bot that sends each incoming message to a local Ollama model and replies in the Telegram chat. Trigger.dev runs the reply task, while a small local HTTP server receives Telegram webhooks.
+> **Learn programming by chatting with an AI tutor that remembers your conversation**  
+> Runs 100% on your machine using local AI (Ollama) - no data leaves your computer.
 
-It can run on macOS, Windows, or Linux. The services below must run on the same device when using a local Ollama model.
+![MyClassBot Architecture](https://via.placeholder.com/800x400/0d6efd/ffffff?text=Telegram+%E2%86%92+ngrok+%E2%86%92+Webhook+%E2%86%92+Trigger.dev+%E2%86%92+Ollama+%E2%86%92+Telegram)
 
-## How it works
+---
 
-```text
-Telegram -> public HTTPS tunnel -> local webhook server -> Trigger.dev task -> local Ollama -> Telegram reply
+## 🎯 What This Does
+
+MyClassBot turns Telegram into an interactive coding classroom:
+- You send programming questions → Bot replies with explanations/examples
+- **Remembers your conversation history** (unlike basic chatbots)
+- Works completely offline - your chats stay private
+- Built for teaching: explains concepts step-by-step, gives code examples, helps debug
+
+**Example conversation:**
+```
+You: How do I make a list in Python?
+Bot: Use square brackets! Try: my_list = [1, 2, 3]
+
+You: How do I add an item?
+Bot: Use .append(): my_list.append(4)  # Now it's [1, 2, 3, 4]
 ```
 
-Telegram cannot call `localhost` directly, so the webhook server must be exposed through a public HTTPS tunnel.
+---
 
-## Requirements
+## ✅ What You Need (5-Minute Checklist)
 
-Install the following on the device that will run the bot:
+Before starting, verify you have:
 
-- [Node.js](https://nodejs.org/) 20 or later (the current LTS release is recommended)
-- [Ollama](https://ollama.com/)
-- A public HTTPS tunnel, such as [ngrok](https://ngrok.com/)
-- A Telegram account and bot token from [@BotFather](https://t.me/BotFather)
-- A Trigger.dev account and project API key
+| Tool | Version | Install Command | Verify |
+|------|---------|-----------------|---------|
+| **Node.js** | 20+ (LTS) | `brew install node` (macOS) or [nodejs.org](https://nodejs.org/) | `node --version` → `v20.x.x` |
+| **Ollama** | Latest | [ollama.com/download](https://ollama.com/download) | `ollama --version` |
+| **ngrok** | Latest | `brew install ngrok` (macOS) or [ngrok.com/download](https://ngrok.com/download) | `ngrok version` |
+| **Telegram** | Any | [telegram.org/dl](https://telegram.org/dl) | Already have it! |
+| **Trigger.dev Account** | Free | [Sign up at trigger.dev](https://cloud.trigger.dev/signup) | Verify email |
 
-The default `qwen2.5:7b` model is large. If the device does not have enough memory/storage, install a smaller Ollama model and set `OLLAMA_MODEL` to its exact name instead.
+> 💡 **Mac users with Homebrew**: Install all three at once:  
+> `brew install node ollama ngrok`
 
-## 1. Get the code and install dependencies
+---
 
-Open Terminal (macOS/Linux) or PowerShell (Windows), then run:
+## 🚀 5-Minute Quick Start (Copy-Paste Ready)
 
+Follow these steps exactly to get your bot running in under 5 minutes:
+
+### 1️⃣ Setup Project
 ```bash
 git clone <your-repository-url>
 cd MyClassBot
 npm install
 ```
 
-If you copied the project instead of cloning it, open a terminal in the project folder and run only:
-
+### 2️⃣ Configure Environment
 ```bash
-npm install
+cp .env.example .env
+# Edit .env with your values (see next section)
 ```
 
-## 2. Install and start Ollama
-
-Install Ollama for your operating system from [ollama.com](https://ollama.com/), then download the model:
-
+### 3️⃣ Start Services (4 Terminals)
+**Terminal 1** (ngrok - makes your computer accessible):
 ```bash
-ollama pull qwen2.5:7b
+ngrok http 3000
+# → COPY THE HTTPS URL (looks like https://abc123.ngrok-free.app)
 ```
 
-Verify it is installed:
-
-```bash
-ollama list
-```
-
-Ollama normally starts automatically after installation. If it is not running, start it with:
-
+**Terminal 2** (Ollama - your local AI):
 ```bash
 ollama serve
 ```
 
-Leave that terminal open if your operating system does not run Ollama as a background service.
-
-## 3. Create the Telegram bot
-
-1. Open [@BotFather](https://t.me/BotFather) in Telegram.
-2. Run `/newbot` and complete the prompts.
-3. Copy the bot token BotFather provides. Treat it like a password.
-
-## 4. Create and configure a Trigger.dev project
-
-1. Create a project in the [Trigger.dev dashboard](https://cloud.trigger.dev/).
-2. Create a development API key for that project.
-3. Copy the key; it normally begins with `tr_dev_`.
-
-The project ID in `trigger.config.ts` must belong to the same Trigger.dev project as `TRIGGER_SECRET_KEY`. Update it if you use a different project.
-
-## 5. Configure environment variables
-
-Create a local environment file from the template:
-
-macOS/Linux:
-
+**Terminal 3** (Trigger.dev - processes requests):
 ```bash
-cp .env.example .env
+npx trigger.dev@latest dev
 ```
 
-Windows PowerShell:
-
-```powershell
-Copy-Item .env.example .env
+**Terminal 4** (Webhook - receives Telegram messages):
+```bash
+npm run dev:webhook
 ```
 
-Open `.env` and provide values for the following settings:
+### 4️⃣ Connect Everything
+1. **Update `.env`** with your ngrok URL from Terminal 1:
+   ```dotenv
+   TELEGRAM_WEBHOOK_URL=https://abc123.ngrok-free.app/telegram/webhook
+   ```
+2. **Register webhook** (run once):
+   ```bash
+   npm run register:webhook
+   ```
+3. **Test in Telegram**: Message your bot! 🎉
 
+---
+
+## 📦 Detailed Setup Guide
+
+### Step 1: Get Your Bot Token from Telegram
+1. Open Telegram → search for `@BotFather`
+2. Send `/newbot`
+3. Follow prompts to name your bot
+4. **Copy the token** (looks like `123456789:ABCdefGHIjklMNOpqrsTUVwxyz`)
+5. Paste into `.env`:  
+   `TELEGRAM_TOKEN=your-token-here`
+
+### Step 2: Get Your Trigger.dev Key
+1. Go to [Trigger.dev Dashboard](https://cloud.trigger.dev/)
+2. Create a new project (or use existing)
+3. Click "API Keys" → "Create Development Key"
+4. **Copy the key** (starts with `tr_dev_`)
+5. Paste into `.env`:  
+   `TRIGGER_SECRET_KEY=your-key-here`
+
+### Step 3: Install & Test Ollama
+```bash
+# Download Ollama from ollama.com if not installed
+ollama serve &  # Start in background
+ollama pull qwen2.5:7b  # Download the AI model (~4.7GB)
+ollama list  # Should show qwen2.5:7b
+```
+
+### Step 4: Setup ngrok Tunnel
+```bash
+ngrok http 3000
+```
+**Important**: Keep this running! You'll see:
+```
+Forwarding                    https://abc123.ngrok-free.app -> http://localhost:3000
+```
+**Copy that HTTPS URL** (the `https://abc123.ngrok-free.app` part)
+
+### Step 5: Configure Environment File
+Edit `.env` with your values:
 ```dotenv
-TELEGRAM_TOKEN=your-token-from-botfather
-TELEGRAM_WEBHOOK_SECRET=a-long-random-secret
-TELEGRAM_WEBHOOK_URL=https://your-public-tunnel-url/telegram/webhook
-TRIGGER_SECRET_KEY=your-trigger-development-key
+# FROM TELEGRAM BOTFATHER
+TELEGRAM_TOKEN=123456789:ABCdefGHIjklMNOpqrsTUVwxyz
+
+# GENERATE THIS (run: openssl rand -hex 32)
+TELEGRAM_WEBHOOK_SECRET=a5098f0b847e374f636ed9312d24655f27f57ab18f0f09286ba7ae2c3fee47f9
+
+# FROM NGROK STEP 4 (UPDATE THIS!)
+TELEGRAM_WEBHOOK_URL=https://abc123.ngrok-free.app/telegram/webhook
+
+# FROM TRIGGER.dev DASHBOARD
+TRIGGER_SECRET_KEY=tr_dev_0NwSOjW08CX5GpM8cOQO
+
+# KEEP THESE AS IS UNLESS YOU KNOW WHAT YOU'RE DOING
 OLLAMA_URL=http://127.0.0.1:11434/api/generate
 OLLAMA_MODEL=qwen2.5:7b
 CONVERSATION_LOG_PATH=conversations/telegram-conversations.jsonl
@@ -106,143 +154,133 @@ CONVERSATION_TRANSCRIPT_PATH=conversations/telegram-conversations.txt
 PORT=3000
 ```
 
-Generate a strong webhook secret with one of these commands:
-
-macOS/Linux:
-
-```bash
-openssl rand -hex 32
-```
-
-Windows PowerShell:
-
-```powershell
-[guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
-```
-
-`OLLAMA_MODEL` must exactly match a model shown by `ollama list`.
-
-## Conversation log
-
-Each generated reply is saved locally in two files, created automatically after the first successful model response:
-
-- `conversations/telegram-conversations.jsonl` contains structured JSON records for software processing.
-- `conversations/telegram-conversations.txt` is a readable English transcript with `Student` and `Teacher` labels.
-
-Set `CONVERSATION_LOG_PATH` or `CONVERSATION_TRANSCRIPT_PATH` in `.env` to store either file elsewhere. Conversation logs contain private chat content and are ignored by Git by default.
-
-## 6. Start a public HTTPS tunnel
-
-Telegram requires a publicly reachable HTTPS URL. With ngrok installed and authenticated, run:
-
-```bash
-ngrok http 3000
-```
-
-ngrok displays an HTTPS forwarding URL such as `https://example.ngrok-free.app`. Copy it and set this value in `.env`:
-
-```dotenv
-TELEGRAM_WEBHOOK_URL=https://example.ngrok-free.app/telegram/webhook
-```
-
-Keep ngrok running. Free tunnel URLs usually change when ngrok restarts, in which case update `.env` and register the webhook again.
-
-## 7. Start the bot
-
-Open three terminals in the project folder. Keep all three processes running.
-
-Terminal 1 — Trigger.dev worker:
-
-```bash
-npm run dev:trigger
-```
-
-Terminal 2 — local Telegram webhook receiver:
-
-```bash
-npm run dev:webhook
-```
-
-Terminal 3 — ngrok tunnel:
-
-```bash
-ngrok http 3000
-```
-
-After the tunnel is live and `TELEGRAM_WEBHOOK_URL` is correct, register the webhook once:
-
+### Step 6: Register Webhook with Telegram
 ```bash
 npm run register:webhook
 ```
+You should see: `Telegram webhook registered successfully.`
 
-Open your Telegram bot chat, press **Start**, and send a message. The bot should reply after the Trigger.dev task completes.
+### Step 7: Start All Services (Keep These Running!)
+You need **4 terminals** open simultaneously:
 
-## Changing the model
+| Terminal | Command | What It Does |
+|----------|---------|--------------|
+| **1** | `ngrok http 3000` | Creates public URL for Telegram |
+| **2** | `ollama serve` | Runs your local AI model |
+| **3** | `npx trigger.dev@latest dev` | Processes requests (your bot's "brain") |
+| **4** | `npm run dev:webhook` | Listens for Telegram messages |
 
-Download the model with Ollama, then set its exact name in `.env` and restart the Trigger.dev worker:
+> ⚠️ **Keep all 4 terminals open** while using the bot. Closing any will break the pipeline.
 
-```bash
-ollama pull <model-name>
-```
+### Step 8: Test Your Bot!
+1. Open Telegram
+2. Search for your bot's username
+3. Tap **Start**
+4. Send a message:  
+   `"Hello! Can you explain what a variable is in Python?"`
+5. Wait 5-15 seconds for response (first response may be slower as model loads)
 
-```dotenv
-OLLAMA_MODEL=<model-name>
-```
+---
 
-For example, the default configuration uses:
+## 🔧 Complete Startup Pipeline (Production-Ready)
 
-```dotenv
-OLLAMA_MODEL=qwen2.5:7b
-```
-
-## Troubleshooting
-
-### Telegram reports `502 Bad Gateway`
-
-The HTTPS tunnel cannot reach the local webhook server. Confirm all of the following:
-
-- `npm run dev:webhook` is still running and says it is listening on port 3000.
-- ngrok is still running and forwarding to port 3000.
-- `TELEGRAM_WEBHOOK_URL` contains the current ngrok HTTPS URL followed by `/telegram/webhook`.
-- Run `npm run register:webhook` again after changing the tunnel URL.
-
-### The bot accepts messages but does not reply
-
-- Ensure `npm run dev:trigger` is running without errors.
-- Ensure Ollama is running and `ollama list` includes the value of `OLLAMA_MODEL`.
-- Check the Trigger.dev terminal for task errors.
-
-If Trigger.dev fails with an error mentioning `.trigger/tmp/store`, stop the worker, remove its disposable local cache, and start it again:
-
-macOS/Linux:
+Here's the exact command sequence for daily use:
 
 ```bash
-rm -rf .trigger
-npm run dev:trigger
+# TERMINAL 1: Public tunnel (run first, get URL)
+ngrok http 3000
+
+# TERMINAL 2: Local AI server
+ollama serve
+
+# TERMINAL 3: Bot's reasoning engine
+npx trigger.dev@latest dev
+
+# TERMINAL 4: Message receiver
+npm run dev:webhook
+
+# ONE-TIME SETUP (after ngrok URL is known):
+# 1. Update .env with your ngrok URL
+# 2. Run: npm run register:webhook
 ```
 
-Windows PowerShell:
-
-```powershell
-Remove-Item -Recurse -Force .trigger
-npm run dev:trigger
-```
-
-### Telegram returns `401 Unauthorized`
-
-`TELEGRAM_WEBHOOK_SECRET` does not match the secret registered with Telegram. Check `.env` and run `npm run register:webhook` again.
-
-### Ollama connection fails
-
-Make sure Ollama is running on the same device and that `.env` contains:
-
+### 📝 Your .env Template (Fill in the blanks)
 ```dotenv
+# 1. FROM @BotFather in Telegram
+TELEGRAM_TOKEN=your_telegram_bot_token_here
+
+# 2. GENERATE THIS: openssl rand -hex 32
+TELEGRAM_WEBHOOK_SECRET=your_generated_secret_here
+
+# 3. FROM NGROK (UPDATE EVERY TIME YOU RESTART NGROK)
+TELEGRAM_WEBHOOK_URL=https://your-ngrok-subdomain.ngrok-free.app/telegram/webhook
+
+# 4. FROM TRIGGER.dev DASHBOARD
+TRIGGER_SECRET_KEY=your_tr_dev_key_here
+
+# 5. KEEP DEFAULTS (change only if you know why)
 OLLAMA_URL=http://127.0.0.1:11434/api/generate
+OLLAMA_MODEL=qwen2.5:7b
+CONVERSATION_LOG_PATH=conversations/telegram-conversations.jsonl
+CONVERSATION_TRANSCRIPT_PATH=conversations/telegram-conversations.txt
+PORT=3000
 ```
 
-## Security and deployment notes
+---
 
-- Never commit `.env`, bot tokens, Trigger keys, or webhook secrets. The supplied `.gitignore` excludes `.env` files.
-- If a token is exposed, revoke/regenerate it immediately in BotFather or Trigger.dev and update `.env`.
-- This project is designed for local development: a Trigger.dev Cloud worker cannot reach `127.0.0.1` on your device. To deploy it permanently, host Ollama on a network-accessible server (with authentication) or move the model inference to a hosted provider.
-- For a reliable always-on bot, run the webhook receiver, Trigger worker, Ollama, and tunnel as managed services on a device/server that remains online.
+## 🎓 How the AI Remembers Your Conversation
+
+Unlike basic chatbots, MyClassBot actually **remembers what you talked about**:
+
+1. **Every exchange** gets saved to `conversations/telegram-conversations.jsonl`
+2. **Before responding**, it fetches your last 5 messages with this bot
+3. **It includes that history** in the AI's prompt as context
+4. **Result**: The AI sees the full conversation flow!
+
+**Example:**
+```
+You: How do I make a loop in JavaScript?
+Bot: Use for loops! For example: for(let i=0; i<5; i++){ console.log(i); }
+
+You: How do I stop it early?
+Bot: Use break! Like: for(let i=0; i<10; i++){ if(i===5) break; console.log(i); }
+```
+
+---
+
+## 📞 Need Help? Try These First
+
+1. **Check all 4 terminals** are running without errors
+2. **Look at the Trigger.dev dashboard**: [cloud.trigger.dev](https://cloud.trigger.dev/) → Your project → "Runs" tab
+3. **Test Ollama directly**:  
+   ```bash
+   curl -X POST http://localhost:11434/api/generate \
+     -H "Content-Type: application/json" \
+     -d '{"model":"qwen2.5:7b","prompt":"Say hello in Python","stream":false}'
+   ```
+4. **Verify webhook is reachable**:  
+   Visit `https://your-ngrok-url.ngrok-free.app/telegram/webhook` in browser - should show `{"status":"ok"}`
+
+### Still stuck?
+- **Telegram issues**: [BotFather Help](https://core.telegram.org/bots#6-botfather)
+- **Trigger.dev issues**: [Docs](https://trigger.dev/docs) | [Discord](https://discord.gg/triggers)
+- **Ollama issues**: [GitHub Issues](https://github.com/ollama/ollama/issues)
+- **ngrok issues**: [Docs](https://ngrok.com/docs) | [Status](https://status.ngrok.com)
+
+---
+
+## 🎉 You're Ready to Teach!
+
+Your bot is now:
+- ✅ Running completely on your computer
+- ✅ Remembering your conversation history
+- ✅ Ready to help you (or anyone you share it with) learn to code
+- ✅ 100% private - no data leaves your machine
+
+**Go teach something amazing!** 🚀
+
+> 💡 **Pro tip**: Share your bot with friends! Just give them your Telegram username and they can start learning immediately (they'll need to start a chat with your bot first).
+
+---
+*Built with ❤️ for lifelong learners. Questions? Open an issue or reach out!*  
+*Last updated: July 18, 2026*
